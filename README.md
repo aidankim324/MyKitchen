@@ -7,6 +7,19 @@ own private inventory.
 - Live app: https://my-kitchen-drab.vercel.app/
 - Guest demo (read-only sample data, no account): https://my-kitchen-drab.vercel.app/guest
 
+## Screenshots
+
+These are from the guest demo, which uses sample data.
+
+![Dashboard on desktop](docs/screenshots/dashboard-desktop.png)
+
+![Inventory on desktop](docs/screenshots/inventory-desktop.png)
+
+<p>
+  <img src="docs/screenshots/dashboard-mobile.png" alt="Dashboard on a phone" width="280">
+  <img src="docs/screenshots/inventory-mobile.png" alt="Inventory on a phone" width="280">
+</p>
+
 ## What it does
 
 - Add, edit, and delete items with a name, category, storage location, quantity, unit, dates, and
