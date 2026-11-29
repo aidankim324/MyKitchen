@@ -260,7 +260,7 @@ export function GuestInventoryBrowser({
       className="space-y-5"
     >
       <div className="overflow-x-auto">
-        <div className="inline-flex min-w-max items-center gap-1 rounded-panel border border-line bg-surface p-1 shadow-soft">
+        <div className="grid grid-cols-4 gap-1 rounded-panel border border-line bg-surface p-1 shadow-soft sm:inline-flex sm:min-w-max sm:items-center">
           {LOCATION_TABS.map((location) => {
             const active =
               filters.storageLocation ===
@@ -278,7 +278,7 @@ export function GuestInventoryBrowser({
                   })
                 }
                 className={[
-                  "inline-flex min-h-10 items-center gap-2 rounded-control px-3.5 text-sm font-medium",
+                  "inline-flex min-h-10 flex-col items-center justify-center gap-0.5 rounded-control px-1 py-1 text-sm font-medium sm:flex-row sm:gap-2 sm:px-3.5 sm:py-0",
                   "transition-all duration-[var(--duration-standard)] ease-standard",
                   active
                     ? "bg-accent-soft text-accent-active shadow-sm"
