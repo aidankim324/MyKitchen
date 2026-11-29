@@ -191,26 +191,26 @@ export default async function GuestDashboardPage() {
 
       <section
         aria-label="Guest inventory summary"
-        className="mt-7 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"
+        className="mt-7 grid grid-cols-2 gap-2 sm:gap-3 xl:grid-cols-4"
       >
         {metrics.map((metric) => (
           <div
             key={metric.label}
-            className="rounded-card border border-line bg-surface p-5 shadow-soft"
+            className="rounded-card border border-line bg-surface p-3.5 shadow-soft sm:p-5"
           >
             <p className="text-xs font-medium text-muted">
               {metric.label}
             </p>
 
-            <p className="mt-3 text-3xl font-semibold tracking-[-0.04em] text-ink">
+            <p className="mt-1.5 text-2xl sm:mt-3 sm:text-3xl font-semibold tracking-[-0.04em] text-ink">
               {metric.value}
             </p>
           </div>
         ))}
       </section>
 
-      <section className="mt-4 grid gap-3 sm:grid-cols-2">
-        <div className="flex items-center justify-between rounded-card border border-line bg-surface px-5 py-4 shadow-soft">
+      <section className="mt-3 grid grid-cols-2 gap-2 sm:mt-4 sm:gap-3">
+        <div className="flex items-center justify-between rounded-card border border-line bg-surface px-3.5 py-3 shadow-soft sm:px-5 sm:py-4">
           <div>
             <p className="text-xs font-medium text-muted">
               Expired
@@ -221,12 +221,12 @@ export default async function GuestDashboardPage() {
             </p>
           </div>
 
-          <span className="flex size-10 items-center justify-center rounded-control bg-danger-soft text-danger">
+          <span className="hidden size-10 items-center justify-center rounded-control sm:flex bg-danger-soft text-danger">
             !
           </span>
         </div>
 
-        <div className="flex items-center justify-between rounded-card border border-line bg-surface px-5 py-4 shadow-soft">
+        <div className="flex items-center justify-between rounded-card border border-line bg-surface px-3.5 py-3 shadow-soft sm:px-5 sm:py-4">
           <div>
             <p className="text-xs font-medium text-muted">
               Expiring soon
@@ -237,7 +237,7 @@ export default async function GuestDashboardPage() {
             </p>
           </div>
 
-          <span className="flex size-10 items-center justify-center rounded-control bg-warning-soft text-warning">
+          <span className="hidden size-10 items-center justify-center rounded-control sm:flex bg-warning-soft text-warning">
             !
           </span>
         </div>

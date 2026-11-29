@@ -285,7 +285,7 @@ export function InventoryBrowser({
         <div
           role="group"
           aria-label="Filter inventory by storage location"
-          className="inline-flex min-w-max items-center gap-1 rounded-panel border border-line bg-surface p-1 shadow-soft"
+          className="grid grid-cols-4 gap-1 rounded-panel border border-line bg-surface p-1 shadow-soft sm:inline-flex sm:min-w-max sm:items-center"
         >
           {LOCATION_TABS.map((location) => {
             const isActive =
@@ -303,7 +303,7 @@ export function InventoryBrowser({
                   })
                 }
                 className={[
-                  "relative inline-flex min-h-10 items-center gap-2 rounded-control px-3.5",
+                  "relative inline-flex min-h-10 flex-col items-center justify-center gap-0.5 rounded-control px-1 py-1 sm:flex-row sm:gap-2 sm:px-3.5 sm:py-0",
                   "text-sm font-medium transition-all duration-[var(--duration-standard)] ease-standard",
                   isActive
                     ? "bg-accent-soft text-accent-active shadow-sm"
