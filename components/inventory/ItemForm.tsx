@@ -112,34 +112,6 @@ function FieldError({
   );
 }
 
-function validateDateOrder(
-  values: FormValues
-): FieldErrors {
-  const errors: FieldErrors = {};
-
-  if (
-    values.openedDate &&
-    values.dateBought &&
-    values.openedDate < values.dateBought
-  ) {
-    errors.openedDate = [
-      "Opened date cannot be before the date bought.",
-    ];
-  }
-
-  if (
-    values.expirationDate &&
-    values.dateBought &&
-    values.expirationDate < values.dateBought
-  ) {
-    errors.expirationDate = [
-      "Expiration date cannot be before the date bought.",
-    ];
-  }
-
-  return errors;
-}
-
 export function ItemForm({
   mode,
   today,
@@ -240,17 +212,6 @@ export function ItemForm({
       setFieldErrors(flattened.fieldErrors);
       setFormError(
         flattened.formErrors[0] ?? null
-      );
-
-      return;
-    }
-
-    const dateErrors = validateDateOrder(formValues);
-
-    if (Object.keys(dateErrors).length > 0) {
-      setFieldErrors(dateErrors);
-      setFormError(
-        "Review the highlighted date fields."
       );
 
       return;

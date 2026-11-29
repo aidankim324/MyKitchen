@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Prisma } from "@/lib/generated/prisma/client";
 import type { KitchenItem as PrismaKitchenItem } from "@/lib/generated/prisma/client";
+import { MAX_QUANTITY } from "@/validations/item";
 
 const prismaMock = vi.hoisted(() => ({
   kitchenItem: {
@@ -98,9 +99,11 @@ describe("adjustKitchenItemQuantityForUser", () => {
     const [sqlParts, ...values] = prismaMock.$executeRaw.mock.calls[0];
     const sql = (sqlParts as string[]).join("?");
 
-    expect(sql).toContain('GREATEST("quantity" + ?::numeric, 0)');
+    expect(sql).toMatch(
+      /GREATEST\(\s*LEAST\(\s*"quantity" \+ \?::numeric,\s*\?::numeric\s*\),\s*0\s*\)/
+    );
     expect(sql).toContain('"id" = ?::uuid AND "user_id" = ?');
-    expect(values).toEqual([-1, ITEM_ID, USER_ID]);
+    expect(values).toEqual([-1, MAX_QUANTITY, ITEM_ID, USER_ID]);
 
     expect(prismaMock.kitchenItem.findFirst).toHaveBeenCalledWith({
       where: { id: ITEM_ID, userId: USER_ID },
