@@ -75,7 +75,7 @@ describe("getItemVisual", () => {
       "Baby Spinach": emoji("🥬", "spinach"),
       Strawberries: emoji("🍓", "strawberries"),
       "Chicken Breasts": image("chicken"),
-      "Orange Juice": image("orange"),
+      "Orange Juice": emoji("🧃", "juice"),
       Salsa: emoji("🫙", null),
       "Leftover Pasta": emoji("🍝", "pasta"),
       "Ribeye Steaks": emoji("🥩", "steaks"),
@@ -87,7 +87,7 @@ describe("getItemVisual", () => {
       "Brown Rice": image("rice"),
       Pasta: emoji("🍝", "pasta"),
       "Black Beans": emoji("🫘", "beans"),
-      "Tomato Soup": image("tomato"),
+      "Tomato Soup": emoji("🍲", "soup"),
       "Peanut Butter": emoji("🥜", "peanut butter"),
       Coke: emoji("🥤", "coke"),
       "Japanese Curry Blocks": emoji("🍛", "curry"),
@@ -136,8 +136,26 @@ describe("getItemVisual", () => {
     expect(getItemVisual("Ice   cream!", "frozen")).toMatchObject({ emoji: "🍨" });
   });
 
-  it("keeps SVG images ahead of keyword emoji", () => {
-    expect(getItemVisual("Apple Juice", "beverages")).toEqual(image("apple"));
+  it("picks the item named last, not the first food word", () => {
+    const cases: [string, unknown][] = [
+      ["Tomato Soup", emoji("🍲", "soup")],
+      ["Orange Juice", emoji("🧃", "juice")],
+      ["Apple Juice", emoji("🧃", "juice")],
+      ["Egg Noodles", emoji("🍜", "noodles")],
+      ["Chicken Wings", emoji("🍗", "chicken wings")],
+      ["Rice Noodles", emoji("🍜", "noodles")],
+      ["Strawberry Yogurt", image("yogurt")],
+      ["Apple Pie", emoji("🥧", "pie")],
+      ["Peanut Butter Cookies", emoji("🍪", "cookies")],
+      ["Peanut Butter", emoji("🥜", "peanut butter")],
+      ["Vanilla Ice Cream", emoji("🍨", "ice cream")],
+      ["Chicken Breasts", image("chicken")],
+      ["Brown Rice", image("rice")],
+    ];
+
+    for (const [name, expected] of cases) {
+      expect(getItemVisual(name, "other"), name).toEqual(expected);
+    }
   });
 
   it("falls back to the category emoji when nothing matches", () => {

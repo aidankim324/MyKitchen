@@ -157,6 +157,19 @@ function containsPhrase(
   );
 }
 
+// End index of the last whole-word occurrence of phrase, or -1.
+function findPhraseEnd(
+  normalizedName: string,
+  phrase: string
+) {
+  const padded = ` ${phrase} `;
+  const start = ` ${normalizedName} `.lastIndexOf(padded);
+
+  return start === -1
+    ? -1
+    : start + padded.length;
+}
+
 export function getSuggestedItemImage(
   itemName: string
 ): SuggestedItemImage | null {
@@ -312,47 +325,78 @@ const KEYWORD_EMOJI: Record<string, string[]> = {
   "🕯️": ["candle", "candles"],
 };
 
-// Longest phrases first so "peanut butter" wins over "butter".
-const KEYWORD_RULES = Object.entries(KEYWORD_EMOJI)
-  .flatMap(([emoji, phrases]) =>
+const KEYWORD_RULES = Object.entries(KEYWORD_EMOJI).flatMap(
+  ([emoji, phrases]) =>
     phrases.map((phrase) => ({
       emoji,
       phrase: normalizeItemName(phrase),
     }))
-  )
-  .sort(
-    (a, b) =>
-      b.phrase.split(" ").length -
-      a.phrase.split(" ").length
-  );
+);
 
-// Lookup order: bundled SVG, then name keyword emoji, then category emoji.
+type VisualCandidate = {
+  visual: ItemVisual;
+  phrase: string;
+  end: number;
+  isImage: boolean;
+};
+
+// The item is usually the last food word ("tomato soup" is a soup), so the
+// match that ends latest wins. Ties go to the longer phrase ("peanut butter"
+// over "butter"), then to the bundled SVG. Category emoji is the fallback.
 export function getItemVisual(
   itemName: string,
   category: string
 ): ItemVisual {
-  const image = getSuggestedItemImage(itemName);
-
-  if (image) {
-    return { kind: "image", ...image };
-  }
-
   const normalizedName = normalizeItemName(itemName);
-  const keyword = KEYWORD_RULES.find((rule) =>
-    containsPhrase(normalizedName, rule.phrase)
-  );
+  const candidates: VisualCandidate[] = [];
 
-  if (keyword) {
-    return {
-      kind: "emoji",
-      emoji: keyword.emoji,
-      label: keyword.phrase,
-    };
+  for (const rule of SUGGESTED_IMAGE_RULES) {
+    for (const phrase of rule.phrases) {
+      const normalizedPhrase = normalizeItemName(phrase);
+
+      candidates.push({
+        visual: { kind: "image", ...rule.image },
+        phrase: normalizedPhrase,
+        end: findPhraseEnd(normalizedName, normalizedPhrase),
+        isImage: true,
+      });
+    }
   }
 
-  return {
-    kind: "emoji",
-    emoji: CATEGORY_EMOJI[category] ?? DEFAULT_EMOJI,
-    label: null,
-  };
+  for (const rule of KEYWORD_RULES) {
+    candidates.push({
+      visual: {
+        kind: "emoji",
+        emoji: rule.emoji,
+        label: rule.phrase,
+      },
+      phrase: rule.phrase,
+      end: findPhraseEnd(normalizedName, rule.phrase),
+      isImage: false,
+    });
+  }
+
+  const best = candidates
+    .filter((candidate) => candidate.end !== -1)
+    .reduce<VisualCandidate | null>(
+      (winner, candidate) =>
+        !winner ||
+        candidate.end > winner.end ||
+        (candidate.end === winner.end &&
+          (candidate.phrase.length > winner.phrase.length ||
+            (candidate.phrase.length === winner.phrase.length &&
+              candidate.isImage &&
+              !winner.isImage)))
+          ? candidate
+          : winner,
+      null
+    );
+
+  return (
+    best?.visual ?? {
+      kind: "emoji",
+      emoji: CATEGORY_EMOJI[category] ?? DEFAULT_EMOJI,
+      label: null,
+    }
+  );
 }
