@@ -199,22 +199,34 @@ All item routes require authentication and enforce record ownership.
 The unit-test suite covers:
 
 - UTC date-only conversion and validation
+- Time-zone-aware "today" (fallback, DST, cookie handling)
 - Expiration-status calculation
 - Leap years and invalid calendar dates
 - Item-image suggestion rules
 - Zod create and update validation
 - Prisma-to-application serialization
 - Null optional fields and quantity conversion
+- Owner-scoped update and quantity-adjustment queries (mocked Prisma)
+- `PATCH /api/items/[id]` authentication, validation, and not-found handling
 
-Current results:
+Optional Postgres tests (`tests/item-mutations.db.test.ts`) check cross-user mutation attempts,
+concurrent quantity adjustments, and the zero floor against a real database. They run only when
+`TEST_DATABASE_URL` points to a disposable database with migrations applied:
+
+```bash
+DIRECT_URL="$TEST_DATABASE_URL" npx prisma migrate deploy
+TEST_DATABASE_URL=postgresql://... npm test
+```
+
+Current results (without `TEST_DATABASE_URL`):
 
 ```text
-Test files: 4 passed
-Tests:      39 passed
-Statements: 98.48%
-Branches:   97.05%
-Functions:  93.33%
-Lines:      98.46%
+Test files: 7 passed, 1 skipped
+Tests:      78 passed, 6 skipped
+Statements: 100%
+Branches:   94.73%
+Functions:  100%
+Lines:      100%
 ```
 
 Run the complete quality gate:
@@ -318,9 +330,10 @@ lib/
   api/                      Shared API error responses
   items/                    Inventory queries and serializers
   generated/prisma/         Generated locally and ignored by Git
-  dates.ts                  UTC date-only utilities
+  dates.ts                  Date-only and time-zone utilities
   item-images.ts            Suggested-image resolver
   prisma.ts                 Prisma Client configuration
+  request-today.ts          The user's calendar date for a server request
 
 prisma/
   schema.prisma             Database schema
@@ -328,8 +341,12 @@ prisma/
 tests/
   dates.test.ts
   item-images.test.ts
+  item-mutations.db.test.ts
+  item-queries.test.ts
+  item-route.test.ts
   item-serializers.test.ts
   item-validation.test.ts
+  request-today.test.ts
 
 validations/
   item.ts                   Request and form schemas
@@ -337,10 +354,9 @@ validations/
 
 ## Current Limitations
 
-- Quantity quick actions send an absolute value rather than an atomic database increment.
 - Images are selected from a local static catalog rather than uploaded by users.
 - Barcode and receipt imports are not implemented.
-- API integration and browser end-to-end tests are still planned.
+- Route tests use mocked auth and queries; browser end-to-end tests are still planned.
 - Production monitoring currently relies on Vercel runtime logs.
 
 ## Roadmap
@@ -353,7 +369,5 @@ Potential future work includes:
 - Bulk review of imported item drafts
 - User-uploaded images
 - Recipe suggestions based on available inventory
-- Atomic quantity updates
-- API integration tests
 - End-to-end authentication and CRUD tests
 - Dedicated error monitoring

@@ -255,25 +255,29 @@ The MVP uses server-confirmed updates rather than optimistic updates.
 
 This avoids showing a successful change before the database confirms it and keeps failure recovery straightforward.
 
-## Current Concurrency Limitation
+## Quantity Adjustments
 
-Quick quantity actions calculate an absolute value in the browser:
+Quick quantity actions send a relative change rather than an absolute value:
 
 ```text
-Current quantity: 2
 User clicks +
-Request body: { quantity: 3 }
+Request body: { quantityChange: 1 }
 ```
 
-If two devices update the same item simultaneously, the later request could overwrite the earlier request.
+`quantityChange` must be a finite, non-zero number and cannot be combined with other fields. The
+server applies it in one owner-scoped SQL statement:
 
-For a personal inventory MVP, this tradeoff is acceptable.
+```sql
+UPDATE kitchen_items
+SET quantity = GREATEST(quantity + $change, 0), updated_at = NOW()
+WHERE id = $id AND user_id = $userId
+```
 
-A future implementation could use:
+Concurrent adjustments from several tabs or devices therefore all apply, and the quantity never
+drops below zero. Prisma's `increment` cannot express the zero floor, so this one query uses
+`$executeRaw`.
 
-- Atomic database increments
-- Version numbers
-- Optimistic concurrency control
+Full-form edits still send absolute values, so the last saved edit wins.
 
 ## Date Model
 
@@ -290,6 +294,24 @@ expirationDate
 `openedDate` and `expirationDate` are optional.
 
 These values represent calendar dates rather than specific moments in time. Date-only helpers use UTC components to avoid accidental date changes caused by local time zones.
+
+### The user's "today"
+
+"Today" is the user's calendar date, not the server's UTC date.
+
+- `TimeZoneSync` (rendered in the root layout) stores the browser's IANA time zone in the
+  `mykitchen_tz` cookie (`Path=/`, `SameSite=Lax`, one year, `Secure` on HTTPS). When it stores a new
+  or changed value, it calls `router.refresh()` once. If cookies are blocked, it does nothing more.
+- Server pages call `getRequestToday()` (`lib/request-today.ts`), which formats the current instant
+  in that time zone with `formatDateOnlyInTimeZone()`. A missing or invalid time zone falls back to
+  UTC. The page passes the resulting `YYYY-MM-DD` string to client components, so server and client
+  render the same date.
+- Click-time actions such as marking an item opened use `getBrowserToday()`.
+- The Add Item form takes its default bought date from the page's `today`. If that value changes
+  after the first refresh, an untouched default follows it; a date the user entered is kept.
+
+Known limitations: a first visit without the cookie renders with the UTC date and then refreshes
+once. A tab left open past midnight keeps the previous `today` until the next navigation or refresh.
 
 ## Expiration Status
 
@@ -376,20 +398,27 @@ A formal assistive-technology audit remains outside the current MVP scope.
 Vitest covers the application's isolated business logic:
 
 - Date-only parsing and conversion
+- Time-zone-aware "today": fallback, DST transitions, and cookie handling
 - Expiration-state boundaries
 - Leap-year and invalid-date behavior
 - Image suggestion rules
 - Zod validation
 - Inventory serialization
+- Owner-scoped update and quantity-adjustment queries (mocked Prisma)
+- Item `PATCH` route authentication, validation, and not-found handling (mocked auth and queries)
 
-Current test results:
+`tests/item-mutations.db.test.ts` runs against a real Postgres database when `TEST_DATABASE_URL` is
+set. It checks cross-user update, adjustment, and delete attempts; concurrent increments and
+decrements; and the zero floor. It is skipped otherwise.
+
+Current test results (without `TEST_DATABASE_URL`):
 
 ```text
-39 tests passing
-98.48% statement coverage
-97.05% branch coverage
-93.33% function coverage
-98.46% line coverage
+78 tests passing, 6 skipped
+100% statement coverage
+94.73% branch coverage
+100% function coverage
+100% line coverage
 ```
 
 The complete local quality gate is:
