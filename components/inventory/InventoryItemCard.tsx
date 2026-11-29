@@ -3,7 +3,7 @@ import Link from "next/link";
 import { DeleteItemButton } from "@/components/inventory/DeleteItemButton";
 import { QuickItemActions } from "@/components/inventory/QuickItemActions";
 import { getExpirationStatus } from "@/lib/dates";
-import { getSuggestedItemImage } from "@/lib/item-images";
+import { getItemVisual } from "@/lib/item-images";
 import type {
   ExpirationStatus,
   KitchenItem,
@@ -43,84 +43,24 @@ function formatDate(dateOnly: string) {
   }).format(date);
 }
 
-function getCategoryVisual(
-  category: KitchenItem["category"]
-) {
-  const visuals: Partial<
-    Record<
-      KitchenItem["category"],
-      {
-        icon: string;
-        backgroundClasses: string;
-      }
-    >
-  > = {
-    produce: {
-      icon: "\u{1F96C}",
-      backgroundClasses: "bg-[#edf3e8]",
-    },
-    dairy: {
-      icon: "\u{1F95B}",
-      backgroundClasses: "bg-[#edf3f6]",
-    },
-    meat: {
-      icon: "\u{1F969}",
-      backgroundClasses: "bg-[#f5ece8]",
-    },
-    seafood: {
-      icon: "\u{1F41F}",
-      backgroundClasses: "bg-[#eaf2f3]",
-    },
-    frozen: {
-      icon: "\u{2744}\u{FE0F}",
-      backgroundClasses: "bg-[#edf4f7]",
-    },
-    grains: {
-      icon: "\u{1F33E}",
-      backgroundClasses: "bg-[#f3efe5]",
-    },
-    canned_goods: {
-      icon: "\u{1F96B}",
-      backgroundClasses: "bg-[#f2eee7]",
-    },
-    snacks: {
-      icon: "\u{1F37F}",
-      backgroundClasses: "bg-[#f5efe6]",
-    },
-    beverages: {
-      icon: "\u{1F964}",
-      backgroundClasses: "bg-[#edf2f3]",
-    },
-    condiments: {
-      icon: "\u{1FAD9}",
-      backgroundClasses: "bg-[#f3ede7]",
-    },
-    spices: {
-      icon: "\u{1F336}\u{FE0F}",
-      backgroundClasses: "bg-[#f5eee2]",
-    },
-    baking: {
-      icon: "\u{1F9C1}",
-      backgroundClasses: "bg-[#f4ece8]",
-    },
-    household: {
-      icon: "\u{1F9FB}",
-      backgroundClasses: "bg-[#eff1ed]",
-    },
-    leftovers: {
-      icon: "\u{1F371}",
-      backgroundClasses: "bg-[#f2eee8]",
-    },
-  };
-
-  return (
-    visuals[category] ?? {
-      icon: "\u{1F37D}\u{FE0F}",
-      backgroundClasses:
-        "bg-surface-subtle",
-    }
-  );
-}
+const CATEGORY_BACKGROUNDS: Partial<
+  Record<KitchenItem["category"], string>
+> = {
+  produce: "bg-[#edf3e8]",
+  dairy: "bg-[#edf3f6]",
+  meat: "bg-[#f5ece8]",
+  seafood: "bg-[#eaf2f3]",
+  frozen: "bg-[#edf4f7]",
+  grains: "bg-[#f3efe5]",
+  canned_goods: "bg-[#f2eee7]",
+  snacks: "bg-[#f5efe6]",
+  beverages: "bg-[#edf2f3]",
+  condiments: "bg-[#f3ede7]",
+  spices: "bg-[#f5eee2]",
+  baking: "bg-[#f4ece8]",
+  household: "bg-[#eff1ed]",
+  leftovers: "bg-[#f2eee8]",
+};
 
 function getStatusDisplay(
   status: ExpirationStatus
@@ -174,11 +114,14 @@ export function InventoryItemCard({
   const status =
     getStatusDisplay(expirationStatus);
 
-  const suggestedImage =
-    getSuggestedItemImage(item.name);
+  const visual = getItemVisual(
+    item.name,
+    item.category
+  );
 
-  const categoryVisual =
-    getCategoryVisual(item.category);
+  const backgroundClasses =
+    CATEGORY_BACKGROUNDS[item.category] ??
+    "bg-surface-subtle";
 
   const titleId = `item-${item.id}-title`;
 
@@ -195,7 +138,7 @@ export function InventoryItemCard({
       <div
         className={[
           "relative flex h-36 shrink-0 items-center justify-center overflow-hidden sm:h-40",
-          categoryVisual.backgroundClasses,
+          backgroundClasses,
         ].join(" ")}
       >
         <span
@@ -209,9 +152,9 @@ export function InventoryItemCard({
         />
 
         <div className="relative z-[1] flex size-20 items-center justify-center rounded-[1.35rem] bg-surface/75 shadow-soft transition-transform duration-[var(--duration-standard)] ease-standard group-hover:scale-[1.025] motion-reduce:transform-none motion-reduce:transition-none">
-          {suggestedImage ? (
+          {visual.kind === "image" ? (
             <Image
-              src={suggestedImage.src}
+              src={visual.src}
               alt=""
               width={64}
               height={64}
@@ -223,7 +166,7 @@ export function InventoryItemCard({
               aria-hidden="true"
               className="select-none text-5xl leading-none"
             >
-              {categoryVisual.icon}
+              {visual.emoji}
             </span>
           )}
         </div>

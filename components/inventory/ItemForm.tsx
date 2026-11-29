@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { getSuggestedItemImage } from "@/lib/item-images";
+import { getItemVisual } from "@/lib/item-images";
 import type { KitchenItem } from "@/types/inventory";
 import {
   ITEM_CATEGORIES,
@@ -54,28 +54,6 @@ function getFirstError(
   field: string
 ) {
   return fieldErrors[field]?.[0] ?? null;
-}
-
-function getCategoryIcon(category: string) {
-  const icons: Record<string, string> = {
-    produce: "🥬",
-    dairy: "🥛",
-    meat: "🥩",
-    seafood: "🐟",
-    frozen: "❄️",
-    grains: "🌾",
-    canned_goods: "🥫",
-    snacks: "🍿",
-    beverages: "🥤",
-    condiments: "🫙",
-    spices: "🌶️",
-    baking: "🧁",
-    household: "🧻",
-    leftovers: "🍱",
-    other: "🍽️",
-  };
-
-  return icons[category] ?? "🍽️";
 }
 
 function getInputClasses(hasError: boolean) {
@@ -167,9 +145,13 @@ export function ItemForm({
     }
   }
 
-  const suggestedImage = useMemo(
-    () => getSuggestedItemImage(formValues.name),
-    [formValues.name]
+  const visual = useMemo(
+    () =>
+      getItemVisual(
+        formValues.name,
+        formValues.category
+      ),
+    [formValues.name, formValues.category]
   );
 
   function updateField(
@@ -433,9 +415,9 @@ export function ItemForm({
             </p>
 
             <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-2xl border bg-gray-100">
-              {suggestedImage ? (
+              {visual.kind === "image" ? (
                 <Image
-                  src={suggestedImage.src}
+                  src={visual.src}
                   alt=""
                   fill
                   unoptimized
@@ -447,17 +429,17 @@ export function ItemForm({
                   aria-hidden="true"
                   className="text-6xl"
                 >
-                  {getCategoryIcon(
-                    formValues.category
-                  )}
+                  {visual.emoji}
                 </span>
               )}
             </div>
 
             <p className="mt-2 text-center text-xs text-gray-500">
-              {suggestedImage
-                ? `Suggested image for ${suggestedImage.matchedName}`
-                : "Category fallback preview"}
+              {visual.kind === "image"
+                ? `Suggested image for ${visual.matchedName}`
+                : visual.label
+                  ? `Suggested emoji for ${visual.label}`
+                  : "Category fallback preview"}
             </p>
           </div>
         </div>
