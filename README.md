@@ -66,18 +66,18 @@ production build; run it before committing.
 
 ## Tests and CI
 
-The Vitest suite in `tests/` has 84 tests:
+The Vitest suite in `tests/` has:
 
 - Unit tests for the date helpers (calendar-date parsing, the user's "today", expiration
   boundaries), the Zod schemas, the serializer, and image matching.
 - Tests with Prisma or Clerk mocked for the owner-scoped update and quantity-adjustment queries and
   for the `PATCH /api/items/[id]` handler.
-- Six tests in `tests/item-mutations.db.test.ts` that run against a real Postgres database. They
+- Tests in `tests/item-mutations.db.test.ts` that run against a real Postgres database. They
   check that another user cannot update, adjust, or delete an item, that concurrent quantity
-  adjustments all apply, and that quantity stops at zero.
+  adjustments all apply, and that quantity stays between zero and the 1,000,000 limit.
 
 The Postgres tests run only when `TEST_DATABASE_URL` points to a disposable database with the
-migrations applied, so a plain `npm test` reports 78 passed and 6 skipped:
+migrations applied, so a plain `npm test` skips them:
 
 ```bash
 DIRECT_URL="$TEST_DATABASE_URL" npm run prisma:deploy
@@ -91,7 +91,7 @@ the app.
 
 [CI](.github/workflows/ci.yml) runs on every push and pull request. It installs with `npm ci`,
 applies the migrations to a Postgres 16 service container, and runs `npm run check` with
-`TEST_DATABASE_URL` set, so all 84 tests run. If `CI` is set without `TEST_DATABASE_URL`, the
+`TEST_DATABASE_URL` set, so every test runs. If `CI` is set without `TEST_DATABASE_URL`, the
 Postgres test file fails instead of skipping.
 
 ## Limitations

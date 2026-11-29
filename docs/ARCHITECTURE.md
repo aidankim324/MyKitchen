@@ -56,8 +56,11 @@ the client did:
 - `kitchenItemFormSchema` is the create schema with the quantity as form text. `ItemForm` uses it
   for immediate feedback only.
 
-Dates must be real calendar dates in `YYYY-MM-DD` form, so `2026-02-30` is rejected. Empty strings
-for optional dates and notes become `null`. Validation failures return 400 with Zod's field and
+Dates must be real calendar dates in `YYYY-MM-DD` form, so `2026-02-30` is rejected, and opened
+and expiration dates cannot be before `dateBought`. Updates check that rule when the request
+includes `dateBought`; the edit form always sends every field. Quantities are between 0 and
+`MAX_QUANTITY` (1,000,000) with at most two decimal places, well inside the `DECIMAL(10, 2)`
+column. Empty strings for optional dates and notes become `null`. Validation failures return 400 with Zod's field and
 form errors in the shape defined by `lib/api/errors.ts`.
 
 ## Dates
@@ -98,13 +101,13 @@ absolute value. `adjustKitchenItemQuantityForUser` applies it in one owner-scope
 
 ```sql
 UPDATE kitchen_items
-SET quantity = GREATEST(quantity + $change, 0), updated_at = NOW()
+SET quantity = GREATEST(LEAST(quantity + $change, $maxQuantity), 0), updated_at = NOW()
 WHERE id = $id AND user_id = $userId
 ```
 
 Because the database does the arithmetic, adjustments from several tabs or devices all apply
-instead of overwriting each other, and quantity cannot go below zero. Prisma's `increment` cannot
-express the zero floor, so this is the one raw query (`$executeRaw`). It sets `updated_at` itself
+instead of overwriting each other, and quantity stays between zero and `MAX_QUANTITY`. Prisma's
+`increment` cannot express that clamp, so this is the one raw query (`$executeRaw`). It sets `updated_at` itself
 because Prisma's `@updatedAt` only applies to Prisma client writes. The item is then read back
 with the same owner filter.
 
