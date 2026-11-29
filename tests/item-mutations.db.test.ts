@@ -5,6 +5,7 @@
 // The tests only create and delete rows owned by their own random user IDs.
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { MAX_QUANTITY } from "@/validations/item";
 
 const testDatabaseUrl = process.env.TEST_DATABASE_URL;
 
@@ -124,6 +125,18 @@ describe.skipIf(!testDatabaseUrl)("item mutations against Postgres", () => {
     );
 
     expect(increased?.quantity).toBe(0.25);
+  });
+
+  it("clamps an increase at the maximum quantity", async () => {
+    const item = await createOwnedItem(MAX_QUANTITY - 0.5);
+
+    const increased = await queries.adjustKitchenItemQuantityForUser(
+      item.id,
+      ownerId,
+      1
+    );
+
+    expect(increased?.quantity).toBe(MAX_QUANTITY);
   });
 
   it("updates updatedAt on adjustment", async () => {

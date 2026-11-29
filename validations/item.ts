@@ -70,7 +70,52 @@ const dateOnlySchema = z
   .regex(DATE_ONLY_REGEX, "Use YYYY-MM-DD format.")
   .refine(isValidDateOnly, "Invalid calendar date.");
 
-export const createKitchenItemSchema = z.object({
+// Well under the DECIMAL(10, 2) column limit, so repeated quick adjustments
+// can't overflow it. The quantity adjustment SQL clamps to the same limit.
+export const MAX_QUANTITY = 1_000_000;
+
+const QUANTITY_CHANGE_RANGE_MESSAGE =
+  "Quantity change must be between -1,000,000 and 1,000,000.";
+
+const quantitySchema = z
+  .number({
+    message: "Quantity is required.",
+  })
+  .finite("Quantity must be a valid number.")
+  .min(0, "Quantity cannot be negative.")
+  .max(MAX_QUANTITY, "Quantity must be 1,000,000 or less.")
+  .multipleOf(0.01, "Quantity can have at most two decimal places.");
+
+type ItemDates = {
+  dateBought?: string;
+  openedDate?: string | null;
+  expirationDate?: string | null;
+};
+
+// YYYY-MM-DD strings compare correctly as text.
+function checkDateOrder(dates: ItemDates, context: z.RefinementCtx) {
+  if (!dates.dateBought) {
+    return;
+  }
+
+  if (dates.openedDate && dates.openedDate < dates.dateBought) {
+    context.addIssue({
+      code: "custom",
+      path: ["openedDate"],
+      message: "Opened date cannot be before the date bought.",
+    });
+  }
+
+  if (dates.expirationDate && dates.expirationDate < dates.dateBought) {
+    context.addIssue({
+      code: "custom",
+      path: ["expirationDate"],
+      message: "Expiration date cannot be before the date bought.",
+    });
+  }
+}
+
+const kitchenItemSchema = z.object({
   name: z
     .string()
     .trim()
@@ -85,28 +130,23 @@ export const createKitchenItemSchema = z.object({
     message: "Storage location must be fridge, freezer, or pantry.",
   }),
 
-  quantity: z
-    .number({
-      message: "Quantity is required.",
-    })
-    .finite("Quantity must be a valid number.")
-    .min(0, "Quantity cannot be negative."),
+  quantity: quantitySchema,
 
   unit: z.enum(UNITS, {
-  message: "Unit is required.",
-}),
+    message: "Unit is required.",
+  }),
 
-dateBought: dateOnlySchema,
+  dateBought: dateOnlySchema,
 
-openedDate: z.preprocess(
-  emptyStringToNull,
-  dateOnlySchema.nullable().optional()
-),
+  openedDate: z.preprocess(
+    emptyStringToNull,
+    dateOnlySchema.nullable().optional()
+  ),
 
-expirationDate: z.preprocess(
-  emptyStringToNull,
-  dateOnlySchema.nullable().optional()
-),
+  expirationDate: z.preprocess(
+    emptyStringToNull,
+    dateOnlySchema.nullable().optional()
+  ),
 
   notes: z.preprocess(
     emptyStringToNull,
@@ -119,6 +159,11 @@ expirationDate: z.preprocess(
   ),
 });
 
+export const createKitchenItemSchema =
+  kitchenItemSchema.superRefine(checkDateOrder);
+
+// Partial updates are checked only when the request includes the bought date
+// alongside the other date. The edit form always sends every field.
 export const updateKitchenItemSchema = z
   .object({
     name: z
@@ -132,31 +177,33 @@ export const updateKitchenItemSchema = z
 
     storageLocation: z.enum(STORAGE_LOCATIONS).optional(),
 
-    quantity: z
-      .number()
-      .finite("Quantity must be a valid number.")
-      .min(0, "Quantity cannot be negative.")
-      .optional(),
+    quantity: quantitySchema.optional(),
 
     quantityChange: z
       .number()
       .finite("Quantity change must be a valid number.")
+      .min(-MAX_QUANTITY, QUANTITY_CHANGE_RANGE_MESSAGE)
+      .max(MAX_QUANTITY, QUANTITY_CHANGE_RANGE_MESSAGE)
+      .multipleOf(
+        0.01,
+        "Quantity change can have at most two decimal places."
+      )
       .refine((value) => value !== 0, "Quantity change cannot be zero.")
       .optional(),
 
     unit: z.enum(UNITS).optional(),
 
-dateBought: dateOnlySchema.optional(),
+    dateBought: dateOnlySchema.optional(),
 
-openedDate: z.preprocess(
-  emptyStringToNull,
-  dateOnlySchema.nullable().optional()
-),
+    openedDate: z.preprocess(
+      emptyStringToNull,
+      dateOnlySchema.nullable().optional()
+    ),
 
-expirationDate: z.preprocess(
-  emptyStringToNull,
-  dateOnlySchema.nullable().optional()
-),
+    expirationDate: z.preprocess(
+      emptyStringToNull,
+      dateOnlySchema.nullable().optional()
+    ),
 
     notes: z.preprocess(
       emptyStringToNull,
@@ -178,21 +225,19 @@ expirationDate: z.preprocess(
       message: "Quantity change cannot be combined with other fields.",
       path: ["quantityChange"],
     }
-  );
+  )
+  .superRefine(checkDateOrder);
 
-export const kitchenItemFormSchema = createKitchenItemSchema.extend({
-  quantity: z
-    .string()
-    .trim()
-    .min(1, "Quantity is required.")
-    .transform((value) => Number(value))
-    .pipe(
-      z
-        .number()
-        .finite("Quantity must be a valid number.")
-        .min(0, "Quantity cannot be negative.")
-    ),
-});
+export const kitchenItemFormSchema = kitchenItemSchema
+  .extend({
+    quantity: z
+      .string()
+      .trim()
+      .min(1, "Quantity is required.")
+      .transform((value) => Number(value))
+      .pipe(quantitySchema),
+  })
+  .superRefine(checkDateOrder);
 
 export type CreateKitchenItemInput = z.infer<typeof createKitchenItemSchema>;
 export type UpdateKitchenItemInput = z.infer<typeof updateKitchenItemSchema>;
