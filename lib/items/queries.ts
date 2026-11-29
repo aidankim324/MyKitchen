@@ -3,9 +3,10 @@ import { prisma } from "@/lib/prisma";
 import { dateOnlyToPrismaDate } from "@/lib/dates";
 import { serializeKitchenItem } from "@/lib/items/serializers";
 import type { KitchenItem } from "@/types/inventory";
-import type {
-  CreateKitchenItemInput,
-  UpdateKitchenItemInput,
+import {
+  MAX_QUANTITY,
+  type CreateKitchenItemInput,
+  type UpdateKitchenItemInput,
 } from "@/validations/item";
 
 function hasOwnProperty<T extends object>(
@@ -147,7 +148,7 @@ export async function updateKitchenItemForUser(
 }
 
 // A single SQL statement so concurrent adjustments can't overwrite each
-// other. Prisma's `increment` can't express the clamp at zero.
+// other. Prisma's `increment` can't express the clamp to [0, MAX_QUANTITY].
 export async function adjustKitchenItemQuantityForUser(
   id: string,
   userId: string,
@@ -155,7 +156,13 @@ export async function adjustKitchenItemQuantityForUser(
 ): Promise<KitchenItem | null> {
   const updatedCount = await prisma.$executeRaw`
     UPDATE "kitchen_items"
-    SET "quantity" = GREATEST("quantity" + ${quantityChange}::numeric, 0),
+    SET "quantity" = GREATEST(
+          LEAST(
+            "quantity" + ${quantityChange}::numeric,
+            ${MAX_QUANTITY}::numeric
+          ),
+          0
+        ),
         "updated_at" = NOW()
     WHERE "id" = ${id}::uuid AND "user_id" = ${userId}
   `;
