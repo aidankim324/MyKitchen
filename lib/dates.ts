@@ -52,6 +52,18 @@ export function dateOnlyToUtcDayNumber(
   return Math.floor(utcMs / MS_PER_DAY);
 }
 
+export function addDaysToDateOnly(
+  dateOnly: string,
+  days: number
+): string {
+  return formatUtcDateOnly(
+    new Date(
+      (dateOnlyToUtcDayNumber(dateOnly) + days) *
+        MS_PER_DAY
+    )
+  );
+}
+
 export const TIME_ZONE_COOKIE = "mykitchen_tz";
 
 const FALLBACK_TIME_ZONE = "UTC";
