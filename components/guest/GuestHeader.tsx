@@ -33,7 +33,7 @@ export function GuestHeader() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-surface/95 backdrop-blur">
-      <div className="mx-auto flex min-h-16 max-w-[110rem] items-center gap-3 px-3 sm:gap-6 sm:px-6 lg:px-8">
+      <div className="mx-auto flex min-h-16 max-w-[110rem] items-center gap-2 px-3 sm:gap-6 sm:px-6 lg:px-8">
         <Link
           href="/"
           aria-label="MyKitchen home"
@@ -75,7 +75,7 @@ export function GuestHeader() {
                   active ? "page" : undefined
                 }
                 className={[
-                  "inline-flex min-h-10 items-center rounded-control px-3",
+                  "inline-flex min-h-10 items-center rounded-control px-2 sm:px-3",
                   "text-sm font-medium transition-colors duration-[var(--duration-fast)] ease-standard",
                   active
                     ? "bg-accent-soft text-accent-active"
@@ -108,7 +108,8 @@ export function GuestHeader() {
             href="/sign-up"
             className="inline-flex min-h-10 items-center rounded-control bg-accent px-3.5 text-sm font-medium text-accent-foreground shadow-soft transition-colors duration-[var(--duration-fast)] ease-standard hover:bg-accent-hover"
           >
-            Create account
+            <span className="sm:hidden">Sign up</span>
+            <span className="hidden sm:inline">Create account</span>
           </Link>
         </div>
       </div>
