@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getExpirationStatus } from "@/lib/dates";
+import {
+  getEffectiveExpiration,
+  getItemExpirationStatus,
+} from "@/lib/shelf-life";
 import { getGuestInventory } from "@/lib/guest-inventory";
 import { getRequestToday } from "@/lib/request-today";
 import type {
@@ -58,20 +61,36 @@ function getStatusDisplay(
   };
 }
 
+function getExpirationLabel(item: KitchenItem) {
+  const { date, source } =
+    getEffectiveExpiration(item);
+
+  if (!date) {
+    return "No expiration date";
+  }
+
+  return `${source === "opened" ? "Use by" : "Expires"} ${formatDate(date)}`;
+}
+
 function compareExpirationDates(
   first: KitchenItem,
   second: KitchenItem
 ) {
-  if (!first.expirationDate) {
+  const firstDate =
+    getEffectiveExpiration(first).date;
+  const secondDate =
+    getEffectiveExpiration(second).date;
+
+  if (!firstDate) {
     return 1;
   }
 
-  if (!second.expirationDate) {
+  if (!secondDate) {
     return -1;
   }
 
-  return first.expirationDate.localeCompare(
-    second.expirationDate
+  return firstDate.localeCompare(
+    secondDate
   );
 }
 
@@ -97,10 +116,7 @@ export default async function GuestDashboardPage() {
   const itemsWithStatuses = items.map(
     (item) => ({
       item,
-      status: getExpirationStatus(
-        item.expirationDate,
-        today
-      ),
+      status: getItemExpirationStatus(item, today),
     })
   );
 
@@ -281,11 +297,7 @@ export default async function GuestDashboardPage() {
                       </p>
 
                       <p className="mt-1 text-xs text-muted">
-                        {item.expirationDate
-                          ? `Expires ${formatDate(
-                              item.expirationDate
-                            )}`
-                          : "No expiration date"}
+                        {getExpirationLabel(item)}
                       </p>
                     </div>
 
