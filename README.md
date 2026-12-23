@@ -31,7 +31,8 @@ These are from the guest demo, which uses sample data.
   attention, and recently added items.
 - Expiration status is computed from the user's local calendar date and the earlier of the printed
   expiration date and an opened-item deadline (opened date plus a rough per-category window, not
-  applied in the freezer): expired, expiring soon (today through 7 days out), fresh, or no date.
+  applied in the freezer): expired, expiring soon (within 7 days of a printed date or 2 days of an
+  opened-item deadline), fresh, or no date.
 - Items whose names match a small set of common foods show a bundled illustration; everything else
   shows a category icon.
 

@@ -69,7 +69,9 @@ function getExpirationLabel(item: KitchenItem) {
     return "No expiration date";
   }
 
-  return `${source === "opened" ? "Use by" : "Expires"} ${formatDate(date)}`;
+  return source === "opened"
+    ? `Use by ${formatDate(date)} (estimate)`
+    : `Expires ${formatDate(date)}`;
 }
 
 function compareExpirationDates(

@@ -31,6 +31,10 @@ export const OPENED_SHELF_LIFE_DAYS: Record<
   other: null,
 };
 
+// An opened deadline is only a few days out to begin with, so it counts as
+// "expiring soon" later than a printed date does.
+const OPENED_SOON_DAYS = 2;
+
 type FreshnessInput = Pick<
   KitchenItem,
   | "category"
@@ -80,8 +84,26 @@ export function getItemExpirationStatus(
   item: FreshnessInput,
   today: string
 ): ExpirationStatus {
-  return getExpirationStatus(
-    getEffectiveExpiration(item).date,
-    today
-  );
+  const { date, source } =
+    getEffectiveExpiration(item);
+
+  if (source === "opened" && date) {
+    if (date < today) {
+      return "expired";
+    }
+
+    if (
+      date <=
+      addDaysToDateOnly(today, OPENED_SOON_DAYS)
+    ) {
+      return "expiring_soon";
+    }
+
+    // Opening an item must not hide a printed date that is already close.
+    return item.expirationDate
+      ? getExpirationStatus(item.expirationDate, today)
+      : "fresh";
+  }
+
+  return getExpirationStatus(date, today);
 }

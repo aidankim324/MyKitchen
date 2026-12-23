@@ -74,11 +74,13 @@ with UTC getters, so a date never shifts with the server's or browser's time zon
 
 `getExpirationStatus(date, today)` returns `expired` (before today), `expiring_soon` (today
 through 7 days out), `fresh` (more than 7 days out), or `no_date`. Pages call
-`getItemExpirationStatus(item, today)` in `lib/shelf-life.ts`, which passes it the item's
+`getItemExpirationStatus(item, today)` in `lib/shelf-life.ts`, which works from the item's
 effective date: the earlier of the printed `expirationDate` and `openedDate` plus the category's
 entry in `OPENED_SHELF_LIFE_DAYS`. The opened rule is skipped for freezer items and for categories
-with no entry. The status is computed at render time and never stored, because a stored status
-would go stale as days pass without any write.
+with no entry. When the opened deadline is the effective date, it counts as `expiring_soon` only
+within 2 days, since most opened windows are 7 days or shorter and would otherwise be flagged from
+the day of opening. A printed date within 7 days still flags the item. The status is computed at
+render time and never stored, because a stored status would go stale as days pass without any write.
 
 ### The user's "today"
 

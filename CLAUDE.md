@@ -65,7 +65,8 @@ the authorized task.
 - Food dates are **calendar dates** (`YYYY-MM-DD`), stored as Postgres `DATE`.
 - "Today" means the user's calendar date, not the UTC date.
 - Expiration status: `expired` (before today), `expiring_soon` (today through +7 days), `fresh`
-  (more than 7 days), `no_date` (null).
+  (more than 7 days), `no_date` (null). An opened-item deadline (`lib/shelf-life.ts`) is
+  `expiring_soon` only from today through +2 days; the printed date keeps the 7-day window.
 - Use the helpers in `lib/dates.ts`. Never parse with `new Date("YYYY-MM-DD")` or roll ad-hoc date
   math inside components.
 

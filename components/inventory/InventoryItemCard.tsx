@@ -278,7 +278,7 @@ export function InventoryItemCard({
             <dt className="text-muted">
               {effectiveExpiration.source ===
               "opened"
-                ? "Use by"
+                ? "Use by (estimate)"
                 : "Expires"}
             </dt>
 
@@ -296,6 +296,19 @@ export function InventoryItemCard({
                 : "Not set"}
             </dd>
           </div>
+
+          {effectiveExpiration.source === "opened" &&
+          item.expirationDate ? (
+            <div className="flex min-h-5 items-center justify-between gap-4">
+              <dt className="text-muted">
+                Printed date
+              </dt>
+
+              <dd className="font-medium text-ink">
+                {formatDate(item.expirationDate)}
+              </dd>
+            </div>
+          ) : null}
         </dl>
 
         {!readOnly ? (

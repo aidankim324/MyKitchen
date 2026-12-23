@@ -145,9 +145,47 @@ describe("getEffectiveExpiration", () => {
 });
 
 describe("getItemExpirationStatus", () => {
-  it("is not fresh for opened milk with a far printed date", () => {
+  it("flags an opened deadline only when 2 or fewer days are left", () => {
     expect(
-      getItemExpirationStatus(milk, "2026-07-02")
+      getItemExpirationStatus(milk, "2026-07-01")
+    ).toBe("fresh");
+
+    expect(
+      getItemExpirationStatus(milk, "2026-07-05")
+    ).toBe("fresh");
+
+    expect(
+      getItemExpirationStatus(milk, "2026-07-06")
+    ).toBe("expiring_soon");
+  });
+
+  it("applies the 2-day window when there is no printed date", () => {
+    const unlabeled = { ...milk, expirationDate: null };
+
+    expect(
+      getItemExpirationStatus(unlabeled, "2026-07-05")
+    ).toBe("fresh");
+
+    expect(
+      getItemExpirationStatus(unlabeled, "2026-07-06")
+    ).toBe("expiring_soon");
+  });
+
+  it("keeps the 7-day window for the printed date after opening", () => {
+    const printedSoon = {
+      ...milk,
+      expirationDate: "2026-07-09",
+    };
+
+    expect(
+      getItemExpirationStatus(
+        { ...printedSoon, openedDate: null },
+        "2026-07-02"
+      )
+    ).toBe("expiring_soon");
+
+    expect(
+      getItemExpirationStatus(printedSoon, "2026-07-02")
     ).toBe("expiring_soon");
   });
 
@@ -159,15 +197,6 @@ describe("getItemExpirationStatus", () => {
     expect(
       getItemExpirationStatus(milk, "2026-07-09")
     ).toBe("expired");
-  });
-
-  it("is fresh when the opened deadline is more than 7 days away", () => {
-    expect(
-      getItemExpirationStatus(
-        { ...milk, category: "condiments" },
-        "2026-07-02"
-      )
-    ).toBe("fresh");
   });
 
   it("is no_date for an unopened item without a printed date", () => {
