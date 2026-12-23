@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { compareExpirationDates } from "@/lib/inventory-sort";
 import {
   getEffectiveExpiration,
   getItemExpirationStatus,
@@ -70,28 +71,6 @@ function getExpirationLabel(item: KitchenItem) {
   }
 
   return `${source === "opened" ? "Use by" : "Expires"} ${formatDate(date)}`;
-}
-
-function compareExpirationDates(
-  first: KitchenItem,
-  second: KitchenItem
-) {
-  const firstDate =
-    getEffectiveExpiration(first).date;
-  const secondDate =
-    getEffectiveExpiration(second).date;
-
-  if (!firstDate) {
-    return 1;
-  }
-
-  if (!secondDate) {
-    return -1;
-  }
-
-  return firstDate.localeCompare(
-    secondDate
-  );
 }
 
 export default async function GuestDashboardPage() {
