@@ -2,7 +2,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { DeleteItemButton } from "@/components/inventory/DeleteItemButton";
 import { QuickItemActions } from "@/components/inventory/QuickItemActions";
-import { getExpirationStatus } from "@/lib/dates";
+import {
+  getEffectiveExpiration,
+  getItemExpirationStatus,
+} from "@/lib/shelf-life";
 import { getItemVisual } from "@/lib/item-images";
 import type {
   ExpirationStatus,
@@ -106,10 +109,10 @@ export function InventoryItemCard({
   readOnly = false,
 }: InventoryItemCardProps) {
   const expirationStatus =
-    getExpirationStatus(
-      item.expirationDate,
-      today
-    );
+    getItemExpirationStatus(item, today);
+
+  const effectiveExpiration =
+    getEffectiveExpiration(item);
 
   const status =
     getStatusDisplay(expirationStatus);
@@ -273,23 +276,39 @@ export function InventoryItemCard({
 
           <div className="flex min-h-5 items-center justify-between gap-4">
             <dt className="text-muted">
-              Expires
+              {effectiveExpiration.source ===
+              "opened"
+                ? "Use by (estimate)"
+                : "Expires"}
             </dt>
 
             <dd
               className={
-                item.expirationDate
+                effectiveExpiration.date
                   ? "font-medium text-ink"
                   : "font-medium text-muted-light"
               }
             >
-              {item.expirationDate
+              {effectiveExpiration.date
                 ? formatDate(
-                    item.expirationDate
+                    effectiveExpiration.date
                   )
                 : "Not set"}
             </dd>
           </div>
+
+          {effectiveExpiration.source === "opened" &&
+          item.expirationDate ? (
+            <div className="flex min-h-5 items-center justify-between gap-4">
+              <dt className="text-muted">
+                Printed date
+              </dt>
+
+              <dd className="font-medium text-ink">
+                {formatDate(item.expirationDate)}
+              </dd>
+            </div>
+          ) : null}
         </dl>
 
         {!readOnly ? (

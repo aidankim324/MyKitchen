@@ -342,7 +342,7 @@ const GUEST_ITEM_TEMPLATES: GuestItemTemplate[] = [
     quantity: 1,
     unit: "bottle",
     boughtDaysFromToday: -45,
-    openedDaysFromToday: -30,
+    openedDaysFromToday: -10,
     expirationDaysFromToday: 120,
     createdDaysFromToday: -24,
   },
