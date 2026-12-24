@@ -41,10 +41,11 @@ describe("compareExpirationDates", () => {
 
   it("breaks a tie between an opened deadline and a printed date by name", () => {
     const butter = {
-      ...item("Butter", "2027-01-15"),
+      ...item("lot-2", "2027-01-15"),
+      name: "Butter",
       openedDate: "2026-12-15",
     };
-    const milk = item("Milk", "2026-12-22");
+    const milk = { ...item("lot-1", "2026-12-22"), name: "Milk" };
 
     const cheese = item("Cheese", "2026-12-21");
 
