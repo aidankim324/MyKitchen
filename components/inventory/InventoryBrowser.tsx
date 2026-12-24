@@ -2,10 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { InventoryList } from "@/components/inventory/InventoryList";
-import {
-  getEffectiveExpiration,
-  getItemExpirationStatus,
-} from "@/lib/shelf-life";
+import { compareExpirationDates } from "@/lib/inventory-sort";
+import { getItemExpirationStatus } from "@/lib/shelf-life";
 import type {
   CategoryFilter,
   ExpirationStatusFilter,
@@ -50,35 +48,6 @@ function formatLabel(value: string) {
         part.slice(1)
     )
     .join(" ");
-}
-
-function compareExpirationDates(
-  first: KitchenItem,
-  second: KitchenItem
-) {
-  const firstDate =
-    getEffectiveExpiration(first).date;
-  const secondDate =
-    getEffectiveExpiration(second).date;
-
-  if (
-    !firstDate &&
-    !secondDate
-  ) {
-    return 0;
-  }
-
-  if (!firstDate) {
-    return 1;
-  }
-
-  if (!secondDate) {
-    return -1;
-  }
-
-  return firstDate.localeCompare(
-    secondDate
-  );
 }
 
 function sortItems(
